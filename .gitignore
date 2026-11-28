@@ -1,0 +1,62 @@
+# Python: cache e bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Ambientes virtuais
+venv/
+.venv/
+env/
+ENV/
+
+# Django: banco local, logs e arquivos gerados
+db.sqlite3
+db.sqlite3-journal
+db.sqlite3-wal
+db.sqlite3-shm
+*.log
+/media/
+/staticfiles/
+
+# Variaveis de ambiente e segredos
+.env
+.env.*
+!.env.example
+!.env.*.example
+/local_settings.py
+/config/local_settings.py
+
+# Testes, cobertura e analise de codigo
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.tox/
+.nox/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+
+# Build e empacotamento Python
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# IDEs e editores
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Artefatos pessoais de desenvolvimento
+/context.md
+/CONTEXT.md
+/specs/
