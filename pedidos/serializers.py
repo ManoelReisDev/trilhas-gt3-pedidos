@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from rest_framework import serializers
 
 from .models import Pedido
@@ -7,6 +9,12 @@ class PedidoSerializer(serializers.ModelSerializer):
     status_display = serializers.CharField(
         source="get_status_display",
         read_only=True,
+    )
+    valor_total = serializers.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        min_value=Decimal("0.01"),
+        error_messages={"min_value": "O valor total deve ser maior que zero."},
     )
 
     class Meta:
