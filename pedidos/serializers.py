@@ -30,3 +30,10 @@ class PedidoSerializer(serializers.ModelSerializer):
             "criado_em",
         ]
         read_only_fields = ["id", "criado_em"]
+
+    def validate_endereco(self, value):
+        if len(value) < 10:
+            raise serializers.ValidationError(
+            "O endereço deve ter pelo menos 10 caracteres."
+            )
+        return value
