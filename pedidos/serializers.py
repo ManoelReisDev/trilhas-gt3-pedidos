@@ -22,3 +22,15 @@ class PedidoSerializer(serializers.ModelSerializer):
             "criado_em",
         ]
         read_only_fields = ["id", "criado_em"]
+        extra_kwargs = {
+            "valor_total": {
+                "error_messages": {"min_value": "O valor total deve ser maior que zero."},
+            },
+        }
+
+    def validate_endereco(self, value):
+        if len(value) < 10:
+            raise serializers.ValidationError(
+                "O endereço deve ter pelo menos 10 caracteres."
+            )
+        return value
