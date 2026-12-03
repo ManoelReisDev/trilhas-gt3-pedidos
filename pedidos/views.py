@@ -22,9 +22,9 @@ class PedidoViewSet(viewsets.ModelViewSet):
     def avancar(self, request, pk=None):
         pedido = self.get_object()
         fluxo = {
-            Pedido.Status.RECEBIDO: Pedido.Status.EM_PREPARO,
-            Pedido.Status.EM_PREPARO: Pedido.Status.SAIU_PARA_ENTREGA,
-            Pedido.Status.SAIU_PARA_ENTREGA: Pedido.Status.ENTREGUE,
+            Pedido.Status.RECEBIDO: Pedido.Status.PREPARO,
+            Pedido.Status.PREPARO: Pedido.Status.A_CAMINHO,
+            Pedido.Status.A_CAMINHO: Pedido.Status.ENTREGUE,
         }
         proximo_status = fluxo.get(pedido.status)
 
@@ -53,8 +53,8 @@ def pedido_resumo(request):
     resumo = Pedido.objects.aggregate(
         total=Count("pk"),
         recebidos=Count("pk", filter=Q(status=Pedido.Status.RECEBIDO)),
-        em_preparo=Count("pk", filter=Q(status=Pedido.Status.EM_PREPARO)),
-        a_caminho=Count("pk", filter=Q(status=Pedido.Status.SAIU_PARA_ENTREGA)),
+        em_preparo=Count("pk", filter=Q(status=Pedido.Status.PREPARO)),
+        a_caminho=Count("pk", filter=Q(status=Pedido.Status.A_CAMINHO)),
         entregues=Count("pk", filter=Q(status=Pedido.Status.ENTREGUE)),
         cancelados=Count("pk", filter=Q(status=Pedido.Status.CANCELADO)),
     )

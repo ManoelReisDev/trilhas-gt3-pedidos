@@ -7,8 +7,8 @@ from django.db import models
 class Pedido(models.Model):
     class Status(models.TextChoices):
         RECEBIDO = "recebido", "Recebido"
-        EM_PREPARO = "em_preparo", "Em preparo"
-        SAIU_PARA_ENTREGA = "saiu_para_entrega", "Saiu para entrega"
+        PREPARO = "preparo", "Em preparo"
+        A_CAMINHO = "a_caminho", "Saiu para entrega"
         ENTREGUE = "entregue", "Entregue"
         CANCELADO = "cancelado", "Cancelado"
 

@@ -1,6 +1,7 @@
 from rest_framework import status
 from rest_framework.test import APITestCase
 
+from .models import Pedido
 from .serializers import PedidoSerializer
 
 
@@ -65,3 +66,44 @@ class PedidoApiTests(APITestCase):
     def test_post_valido_retorna_201(self):
         response = self.client.post("/api/pedidos/", dados_pedido(), format="json")
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+
+    def test_avancar_usa_os_status_do_enunciado(self):
+        pedido = Pedido.objects.create(**dados_pedido())
+        url = f"/api/pedidos/{pedido.pk}/avancar/"
+
+        for proximo_status in ("preparo", "a_caminho", "entregue"):
+            with self.subTest(proximo_status=proximo_status):
+                response = self.client.post(url)
+                self.assertEqual(response.status_code, status.HTTP_200_OK)
+                self.assertEqual(response.data["status"], proximo_status)
+                pedido.refresh_from_db()
+                self.assertEqual(pedido.status, proximo_status)
+
+    def test_avancar_rejeita_status_terminais(self):
+        for status_terminal in ("entregue", "cancelado"):
+            with self.subTest(status_terminal=status_terminal):
+                pedido = Pedido.objects.create(**dados_pedido(status=status_terminal))
+                response = self.client.post(f"/api/pedidos/{pedido.pk}/avancar/")
+                self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+                pedido.refresh_from_db()
+                self.assertEqual(pedido.status, status_terminal)
+
+    def test_filtra_e_contabiliza_os_status_do_enunciado(self):
+        for status_pedido in ("preparo", "a_caminho"):
+            with self.subTest(status_pedido=status_pedido):
+                response = self.client.post(
+                    "/api/pedidos/", dados_pedido(status=status_pedido), format="json"
+                )
+                self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+                pedido_id = response.data["id"]
+
+                response = self.client.get("/api/pedidos/", {"status": status_pedido})
+                self.assertEqual(response.status_code, status.HTTP_200_OK)
+                self.assertEqual(
+                    [pedido["id"] for pedido in response.data["results"]], [pedido_id]
+                )
+
+        response = self.client.get("/api/pedidos/resumo/")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["em_preparo"], 1)
+        self.assertEqual(response.data["a_caminho"], 1)
