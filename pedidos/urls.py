@@ -1,8 +1,11 @@
-"""Rotas provisorias do app pedidos.
+from django.urls import include, path
+from rest_framework.routers import DefaultRouter
 
-Mantido vazio nesta etapa inicial para preparar o prefixo /api/ no projeto.
-A implementacao das rotas de pedidos (DefaultRouter e rota auxiliar) e
-responsabilidade do Integrante 4.
-"""
+from .views import PedidoViewSet
 
-urlpatterns = []
+router = DefaultRouter()
+router.register(r"pedidos", PedidoViewSet, basename="pedido")
+
+urlpatterns = [
+    path("", include(router.urls)),
+]
