@@ -1,10 +1,23 @@
 # API de Pedidos — Lanchonete com Delivery (Grupo 03)
 
-Guia inicial de instalação e execução da base do projeto Django + Django REST Framework.
+**Integrantes:**
 
-> **Nota sobre o escopo deste README:** este arquivo é um guia de onboarding para que todos os integrantes consigam configurar e executar a base do projeto localmente no Linux ou no Windows. A documentação final da API (descrição completa do problema, tabela de endpoints, exemplos JSON e coleção de requisições) será adicionada nas etapas seguintes do projeto, preservando estas instruções de instalação.
+- Daiany Cristiny Araujo Lopes
+- Daniela Silva Rocha
+- Fernanda Miranda Brito
+- Hudson Carvalho de Sousa
+- Manoel Lucas Lopes Reis
 
----
+## Descrição do problema
+
+Uma lanchonete recebe pedidos por aplicativo e precisa acompanhar o andamento
+de cada um. Esta API permite cadastrar, consultar, atualizar e remover pedidos,
+filtrar por status e avançar o pedido pelas etapas: recebido, preparo,
+a_caminho e entregue. Também é possível cancelar um pedido.
+
+## Instalação e execução
+
+Guia de instalação e execução do projeto Django + Django REST Framework.
 
 ## Pré-requisitos
 
