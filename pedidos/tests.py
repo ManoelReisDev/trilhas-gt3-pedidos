@@ -107,3 +107,35 @@ class PedidoApiTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["em_preparo"], 1)
         self.assertEqual(response.data["a_caminho"], 1)
+
+from django.test import SimpleTestCase
+
+from .serializers import PedidoSerializer
+
+
+class PedidoSerializerValidacaoTest(SimpleTestCase):
+    def dados_validos(self):
+        return {
+            "cliente_nome": "Maria Silva",
+            "endereco": "Rua das Flores, 123",
+            "descricao": "2 pizzas",
+            "valor_total": "50.00",
+        }
+
+    def test_dados_validos(self):
+        serializer = PedidoSerializer(data=self.dados_validos())
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+
+    def test_cliente_nome_curto_invalido(self):
+        dados = self.dados_validos()
+        dados["cliente_nome"] = "Al"
+        serializer = PedidoSerializer(data=dados)
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("cliente_nome", serializer.errors)
+
+    def test_endereco_curto_invalido(self):
+        dados = self.dados_validos()
+        dados["endereco"] = "Rua A"
+        serializer = PedidoSerializer(data=dados)
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("endereco", serializer.errors)
