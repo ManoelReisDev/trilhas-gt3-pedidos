@@ -4,6 +4,11 @@ from .models import Pedido
 
 
 class PedidoSerializer(serializers.ModelSerializer):
+    """Serializer do modelo Pedido.
+
+    Expoe o status em texto legivel (status_display, somente leitura)
+    e valida endereco e cliente_nome.
+    """
     status_display = serializers.CharField(
         source="get_status_display",
         read_only=True,
@@ -32,5 +37,12 @@ class PedidoSerializer(serializers.ModelSerializer):
         if len(value) < 10:
             raise serializers.ValidationError(
                 "O endereço deve ter pelo menos 10 caracteres."
+            )
+        return value
+
+    def validate_cliente_nome(self, value):
+        if len(value.strip()) < 3:
+            raise serializers.ValidationError(
+                "O nome do cliente deve ter pelo menos 3 caracteres."
             )
         return value
