@@ -15,6 +15,23 @@ de cada um. Esta API permite cadastrar, consultar, atualizar e remover pedidos,
 filtrar por status e avançar o pedido pelas etapas: recebido, preparo,
 a_caminho e entregue. Também é possível cancelar um pedido.
 
+## Endpoints
+
+| Verbo  | Rota                       | Descrição                                  | Status de sucesso |
+|--------|----------------------------|--------------------------------------------|-------------------|
+| GET    | /api/pedidos/              | Lista os pedidos (aceita ?status=)         | 200               |
+| POST   | /api/pedidos/              | Cria um pedido                             | 201               |
+| GET    | /api/pedidos/{id}/         | Detalha um pedido                          | 200               |
+| PUT    | /api/pedidos/{id}/         | Substitui um pedido                        | 200               |
+| PATCH  | /api/pedidos/{id}/         | Altera parcialmente um pedido              | 200               |
+| DELETE | /api/pedidos/{id}/         | Remove um pedido                           | 204               |
+| POST   | /api/pedidos/{id}/avancar/ | Avança o pedido para o próximo status      | 200               |
+| GET    | /api/pedidos/resumo/       | Mostra a quantidade de pedidos por status  | 200               |
+
+**Erros:** 400 para dados inválidos (e ao avançar um pedido entregue ou cancelado),
+404 para id inexistente, 405 para verbo não permitido e 409 quando o status do
+pedido muda durante o avanço.
+
 ## Instalação e execução
 
 Guia de instalação e execução do projeto Django + Django REST Framework.
@@ -251,6 +268,14 @@ deactivate
   - Feche outro terminal que já esteja executando `runserver`, ou inicie o servidor em outra porta, por exemplo:
     - Com ambiente ativado: `python manage.py runserver 8001`
     - Fallback PowerShell: `.\venv\Scripts\python.exe manage.py runserver 8001`
+
+---
+
+## Prints dos testes
+
+### Criando um pedido (POST /api/pedidos/)
+
+![POST /api/pedidos/ retornando 201 Created](aqui vou colocar os pngs amanhã)
 
 ---
 
