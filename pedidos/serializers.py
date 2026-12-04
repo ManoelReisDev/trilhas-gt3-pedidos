@@ -4,6 +4,11 @@ from .models import Pedido
 
 
 class PedidoSerializer(serializers.ModelSerializer):
+    """Serializer do modelo Pedido.
+
+    Expoe o status em texto legivel (status_display, somente leitura)
+    e valida endereco e cliente_nome.
+    """
     status_display = serializers.CharField(
         source="get_status_display",
         read_only=True,
