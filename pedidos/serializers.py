@@ -34,3 +34,10 @@ class PedidoSerializer(serializers.ModelSerializer):
                 "O endereço deve ter pelo menos 10 caracteres."
             )
         return value
+
+    def validate_cliente_nome(self, value):
+        if len(value.strip()) < 3:
+            raise serializers.ValidationError(
+                "O nome do cliente deve ter pelo menos 3 caracteres."
+            )
+        return value
