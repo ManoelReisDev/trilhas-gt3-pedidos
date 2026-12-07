@@ -288,7 +288,7 @@ Lista paginada. Sem pedidos cadastrados, a resposta (200 OK) é:
 }
 ```
 
-![GET /api/pedidos/ retornando 200 OK](/trilhas-gt3-pedidos/pedidos/docs/get-lista-vazia.png)
+![GET /api/pedidos/ retornando 200 OK](pedidos/docs/get-lista-vazia.png)
 
 ### POST /api/pedidos/
 
@@ -320,7 +320,7 @@ Resposta (201 Created):
 }
 ```
 
-![POST /api/pedidos/ retornando 201 Created](/trilhas-gt3-pedidos/pedidos/docs/post-pedido.png)
+![POST /api/pedidos/ retornando 201 Created](pedidos/docs/post-pedido.png)
 
 Outro exemplo, com outro cliente:
 
@@ -350,7 +350,7 @@ Resposta (201 Created):
 }
 ```
 
-![POST /api/pedidos/ criando o pedido da Beatriz](/trilhas-gt3-pedidos/pedidos/docs/post-pedido-2.png)
+![POST /api/pedidos/ criando o pedido da Beatriz](pedidos/docs/post-pedido-2.png)
 
 ### GET /api/pedidos/?status=recebido
 
@@ -376,7 +376,7 @@ Filtra a listagem pelo status. Resposta (200 OK), abreviada: `results` traz os 3
 }
 ```
 
-![GET /api/pedidos/?status=recebido retornando 200 OK](/trilhas-gt3-pedidos/pedidos/docs/get-filtro-status.png)
+![GET /api/pedidos/?status=recebido retornando 200 OK](pedidos/docs/get-filtro-status.png)
 
 ### GET /api/pedidos/{id}/
 
@@ -395,7 +395,7 @@ Detalha um pedido. Resposta (200 OK) para `/api/pedidos/1/`:
 }
 ```
 
-![GET /api/pedidos/1/ retornando 200 OK](/trilhas-gt3-pedidos/pedidos/docs/get-detalhe.png)
+![GET /api/pedidos/1/ retornando 200 OK](pedidos/docs/get-detalhe.png)
 
 ### PUT /api/pedidos/{id}/
 
@@ -427,7 +427,7 @@ Resposta (200 OK):
 }
 ```
 
-![PUT /api/pedidos/1/ retornando 200 OK](/trilhas-gt3-pedidos/pedidos/docs/put-pedido.png)
+![PUT /api/pedidos/1/ retornando 200 OK](pedidos/docs/put-pedido.png)
 
 ### POST /api/pedidos/{id}/avancar/
 
@@ -448,7 +448,7 @@ Resposta (200 OK) para `/api/pedidos/1/avancar/`:
 }
 ```
 
-![POST /api/pedidos/1/avancar/ retornando 200 OK](/trilhas-gt3-pedidos/pedidos/docs/avancar-erro-400.png)
+![POST /api/pedidos/1/avancar/ retornando 200 OK](pedidos/docs/avancar-pedido.png)
 
 ### PATCH /api/pedidos/{id}/
 
@@ -477,7 +477,7 @@ Resposta (200 OK):
 }
 ```
 
-![PATCH /api/pedidos/3/ cancelando o pedido](/trilhas-gt3-pedidos/pedidos/docs/patch-cancelar.png)
+![PATCH /api/pedidos/3/ cancelando o pedido](pedidos/docs/patch-cancelar.png)
 
 ### POST /api/pedidos/{id}/avancar/ em pedido cancelado ou entregue
 
@@ -489,7 +489,7 @@ Pedidos entregues ou cancelados não avançam. Resposta (400 Bad Request) para `
 }
 ```
 
-![POST /api/pedidos/3/avancar/ retornando 400 Bad Request](/trilhas-gt3-pedidos/pedidos/docs/avancar-erro-400.png)
+![POST /api/pedidos/3/avancar/ retornando 400 Bad Request](pedidos/docs/avancar-erro-400.png)
 
 ### GET /api/pedidos/resumo/
 
@@ -506,13 +506,13 @@ Mostra a quantidade de pedidos por status. Resposta (200 OK):
 }
 ```
 
-![GET /api/pedidos/resumo/ retornando 200 OK](/trilhas-gt3-pedidos/pedidos/docs/resumo.png)
+![GET /api/pedidos/resumo/ retornando 200 OK](pedidos/docs/resumo.png)
 
 ### DELETE /api/pedidos/{id}/
 
 Remove o pedido. Para `/api/pedidos/2/`, a resposta é 204 No Content, sem corpo.
 
-![DELETE /api/pedidos/2/ retornando 204 No Content](/trilhas-gt3-pedidos/pedidos/docs/delete-pedido.png)
+![DELETE /api/pedidos/2/ retornando 204 No Content](pedidos/docs/delete-pedido.png)
 
 ## Exemplos de erro
 
@@ -539,7 +539,7 @@ Resposta (400 Bad Request):
 }
 ```
 
-![POST com endereço curto retornando 400](/trilhas-gt3-pedidos/pedidos/docs/erro-endereco-400.png)
+![POST com endereço curto retornando 400](pedidos/docs/erro-endereco-400.png)
 
 ### 400: valor total igual a zero
 
@@ -564,7 +564,7 @@ Resposta (400 Bad Request):
 }
 ```
 
-![POST com valor zero retornando 400](/trilhas-gt3-pedidos/pedidos/docs/erro-valor-400.png)
+![POST com valor zero retornando 400](pedidos/docs/erro-valor-400.png)
 
 ### 404: pedido inexistente
 
@@ -576,10 +576,10 @@ Resposta (400 Bad Request):
 }
 ```
 
-![GET /api/pedidos/9999/ retornando 404 Not Found](/trilhas-gt3-pedidos/pedidos/docs/erro-404.png)
+![GET /api/pedidos/9999/ retornando 404 Not Found](pedidos/docs/erro-404.png)
 
 ### 405: verbo não permitido
 
 `DELETE /api/pedidos/resumo/`. O resumo só aceita GET. Resposta: 405 Method Not Allowed.
 
-![DELETE /api/pedidos/resumo/ retornando 405 Method Not Allowed](/trilhas-gt3-pedidos/pedidos/docs/erro-405.png)
+![DELETE /api/pedidos/resumo/ retornando 405 Method Not Allowed](pedidos/docs/erro-405.png)
