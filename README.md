@@ -271,14 +271,315 @@ deactivate
 
 ---
 
-## Prints dos testes
+## Exemplos de requisição e resposta
 
-### Criando um pedido (POST /api/pedidos/)
+Todos os exemplos usam o servidor local (`http://127.0.0.1:8000`). Os prints foram feitos no Thunder Client.
 
-![POST /api/pedidos/ retornando 201 Created](aqui vou colocar os pngs amanhã)
+### GET /api/pedidos/
 
----
+Lista paginada. Sem pedidos cadastrados, a resposta (200 OK) é:
 
-## Observação sobre validação multiplataforma
+```json
+{
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+}
+```
 
-As instruções para Windows (PowerShell e CMD) seguem as convenções oficiais do Python e do Django, porém a execução nativa em sistema operacional Windows ainda não foi testada neste ambiente.
+![GET /api/pedidos/ retornando 200 OK](/trilhas-gt3-pedidos/pedidos/docs/get-lista-vazia.png)
+
+### POST /api/pedidos/
+
+Cria um pedido. O status começa sempre como `recebido`.
+
+Requisição:
+
+```json
+{
+  "cliente_nome": "Ana",
+  "endereco": "Rua das Flores, 100",
+  "descricao": "X-Burger e refrigerante",
+  "valor_total": "25.50"
+}
+```
+
+Resposta (201 Created):
+
+```json
+{
+  "id": 1,
+  "cliente_nome": "Ana",
+  "endereco": "Rua das Flores, 100",
+  "descricao": "X-Burger e refrigerante",
+  "valor_total": "25.50",
+  "status": "recebido",
+  "status_display": "Recebido",
+  "criado_em": "2026-12-03T23:24:34.832224-03:00"
+}
+```
+
+![POST /api/pedidos/ retornando 201 Created](/trilhas-gt3-pedidos/pedidos/docs/post-pedido.png)
+
+Outro exemplo, com outro cliente:
+
+Requisição:
+
+```json
+{
+  "cliente_nome": "Beatriz Souza",
+  "endereco": "Avenida Central, 250",
+  "descricao": "Pizza média e suco",
+  "valor_total": "48.90"
+}
+```
+
+Resposta (201 Created):
+
+```json
+{
+  "id": 3,
+  "cliente_nome": "Beatriz Souza",
+  "endereco": "Avenida Central, 250",
+  "descricao": "Pizza média e suco",
+  "valor_total": "48.90",
+  "status": "recebido",
+  "status_display": "Recebido",
+  "criado_em": "2026-12-04T09:40:12.514203-03:00"
+}
+```
+
+![POST /api/pedidos/ criando o pedido da Beatriz](/trilhas-gt3-pedidos/pedidos/docs/post-pedido-2.png)
+
+### GET /api/pedidos/?status=recebido
+
+Filtra a listagem pelo status. Resposta (200 OK), abreviada: `results` traz os 3 pedidos, aqui aparece só o primeiro.
+
+```json
+{
+  "count": 3,
+  "next": null,
+  "previous": null,
+  "results": [
+    {
+      "id": 3,
+      "cliente_nome": "Beatriz Souza",
+      "endereco": "Avenida Central, 250",
+      "descricao": "Pizza média e suco",
+      "valor_total": "48.90",
+      "status": "recebido",
+      "status_display": "Recebido",
+      "criado_em": "2026-12-04T09:40:12.514203-03:00"
+    }
+  ]
+}
+```
+
+![GET /api/pedidos/?status=recebido retornando 200 OK](/trilhas-gt3-pedidos/pedidos/docs/get-filtro-status.png)
+
+### GET /api/pedidos/{id}/
+
+Detalha um pedido. Resposta (200 OK) para `/api/pedidos/1/`:
+
+```json
+{
+  "id": 1,
+  "cliente_nome": "Ana",
+  "endereco": "Rua das Flores, 100",
+  "descricao": "X-Burger e refrigerante",
+  "valor_total": "25.50",
+  "status": "recebido",
+  "status_display": "Recebido",
+  "criado_em": "2026-12-03T23:24:34.832224-03:00"
+}
+```
+
+![GET /api/pedidos/1/ retornando 200 OK](/trilhas-gt3-pedidos/pedidos/docs/get-detalhe.png)
+
+### PUT /api/pedidos/{id}/
+
+Substitui o pedido inteiro, então todos os campos são enviados.
+
+Requisição para `/api/pedidos/1/`:
+
+```json
+{
+  "cliente_nome": "Ana Paula",
+  "endereco": "Rua das Flores, 100",
+  "descricao": "X-Burger sem cebola",
+  "valor_total": "27.00"
+}
+```
+
+Resposta (200 OK):
+
+```json
+{
+  "id": 1,
+  "cliente_nome": "Ana Paula",
+  "endereco": "Rua das Flores, 100",
+  "descricao": "X-Burger sem cebola",
+  "valor_total": "27.00",
+  "status": "recebido",
+  "status_display": "Recebido",
+  "criado_em": "2026-12-03T23:24:34.832224-03:00"
+}
+```
+
+![PUT /api/pedidos/1/ retornando 200 OK](/trilhas-gt3-pedidos/pedidos/docs/put-pedido.png)
+
+### POST /api/pedidos/{id}/avancar/
+
+Avança o pedido para o próximo status, na ordem: `recebido`, `preparo`, `a_caminho`, `entregue`. Não precisa de corpo.
+
+Resposta (200 OK) para `/api/pedidos/1/avancar/`:
+
+```json
+{
+  "id": 1,
+  "cliente_nome": "Ana Paula",
+  "endereco": "Rua das Flores, 100",
+  "descricao": "X-Burger sem cebola",
+  "valor_total": "27.00",
+  "status": "preparo",
+  "status_display": "Em preparo",
+  "criado_em": "2026-12-03T23:24:34.832224-03:00"
+}
+```
+
+![POST /api/pedidos/1/avancar/ retornando 200 OK](/trilhas-gt3-pedidos/pedidos/docs/avancar-erro-400.png)
+
+### PATCH /api/pedidos/{id}/
+
+Altera só os campos enviados. O cancelamento de um pedido é feito assim, mudando o status para `cancelado`.
+
+Requisição para `/api/pedidos/3/`:
+
+```json
+{
+  "status": "cancelado"
+}
+```
+
+Resposta (200 OK):
+
+```json
+{
+  "id": 3,
+  "cliente_nome": "Beatriz Souza",
+  "endereco": "Avenida Central, 250",
+  "descricao": "Pizza média e suco",
+  "valor_total": "48.90",
+  "status": "cancelado",
+  "status_display": "Cancelado",
+  "criado_em": "2026-12-04T09:40:12.514203-03:00"
+}
+```
+
+![PATCH /api/pedidos/3/ cancelando o pedido](/trilhas-gt3-pedidos/pedidos/docs/patch-cancelar.png)
+
+### POST /api/pedidos/{id}/avancar/ em pedido cancelado ou entregue
+
+Pedidos entregues ou cancelados não avançam. Resposta (400 Bad Request) para `/api/pedidos/3/avancar/`:
+
+```json
+{
+  "erro": "Pedidos entregues ou cancelados não podem avançar."
+}
+```
+
+![POST /api/pedidos/3/avancar/ retornando 400 Bad Request](/trilhas-gt3-pedidos/pedidos/docs/avancar-erro-400.png)
+
+### GET /api/pedidos/resumo/
+
+Mostra a quantidade de pedidos por status. Resposta (200 OK):
+
+```json
+{
+  "total": 3,
+  "recebidos": 1,
+  "em_preparo": 1,
+  "a_caminho": 0,
+  "entregues": 0,
+  "cancelados": 1
+}
+```
+
+![GET /api/pedidos/resumo/ retornando 200 OK](/trilhas-gt3-pedidos/pedidos/docs/resumo.png)
+
+### DELETE /api/pedidos/{id}/
+
+Remove o pedido. Para `/api/pedidos/2/`, a resposta é 204 No Content, sem corpo.
+
+![DELETE /api/pedidos/2/ retornando 204 No Content](/trilhas-gt3-pedidos/pedidos/docs/delete-pedido.png)
+
+## Exemplos de erro
+
+### 400: endereço com menos de 10 caracteres
+
+Requisição para `POST /api/pedidos/`:
+
+```json
+{
+  "cliente_nome": "Carlos Lima",
+  "endereco": "Rua A",
+  "descricao": "Pastel",
+  "valor_total": "10.00"
+}
+```
+
+Resposta (400 Bad Request):
+
+```json
+{
+  "endereco": [
+    "O endereço deve ter pelo menos 10 caracteres."
+  ]
+}
+```
+
+![POST com endereço curto retornando 400](/trilhas-gt3-pedidos/pedidos/docs/erro-endereco-400.png)
+
+### 400: valor total igual a zero
+
+Requisição para `POST /api/pedidos/`:
+
+```json
+{
+  "cliente_nome": "Carlos Lima",
+  "endereco": "Rua das Palmeiras, 45",
+  "descricao": "Pastel",
+  "valor_total": "0"
+}
+```
+
+Resposta (400 Bad Request):
+
+```json
+{
+  "valor_total": [
+    "O valor total deve ser maior que zero."
+  ]
+}
+```
+
+![POST com valor zero retornando 400](/trilhas-gt3-pedidos/pedidos/docs/erro-valor-400.png)
+
+### 404: pedido inexistente
+
+`GET /api/pedidos/9999/`. Resposta (404 Not Found):
+
+```json
+{
+  "detail": "No Pedido matches the given query."
+}
+```
+
+![GET /api/pedidos/9999/ retornando 404 Not Found](/trilhas-gt3-pedidos/pedidos/docs/erro-404.png)
+
+### 405: verbo não permitido
+
+`DELETE /api/pedidos/resumo/`. O resumo só aceita GET. Resposta: 405 Method Not Allowed.
+
+![DELETE /api/pedidos/resumo/ retornando 405 Method Not Allowed](/trilhas-gt3-pedidos/pedidos/docs/erro-405.png)
