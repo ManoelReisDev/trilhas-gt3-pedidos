@@ -10,7 +10,11 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
+import os
 from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
+from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -75,10 +79,39 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
+load_dotenv(BASE_DIR / '.env')
+
+faltantes = [nome for nome in ('DB_NAME', 'DB_USER', 'DB_PASSWORD') if not os.environ.get(nome)]
+if faltantes:
+    raise ImproperlyConfigured(
+        f"Variáveis de banco obrigatórias ausentes ou vazias: {', '.join(faltantes)}. "
+        'Copie .env.example para .env e preencha os valores.'
+    )
+
+if os.environ['DB_USER'].casefold() == 'root':
+    raise ImproperlyConfigured(
+        "DB_USER não pode ser 'root'. Utilize o usuário de aplicação definido em MYSQL_USER."
+    )
+
+for mysql, django in (
+    ('MYSQL_DATABASE', 'DB_NAME'),
+    ('MYSQL_USER', 'DB_USER'),
+    ('MYSQL_PASSWORD', 'DB_PASSWORD'),
+    ('MYSQL_PORT', 'DB_PORT'),
+):
+    if mysql in os.environ and django in os.environ and os.environ[mysql] != os.environ[django]:
+        raise ImproperlyConfigured(f'{mysql} e {django} devem ter o mesmo valor.')
+
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'ENGINE': 'django.db.backends.mysql',
+        'NAME': os.environ['DB_NAME'],
+        'USER': os.environ['DB_USER'],
+        'PASSWORD': os.environ['DB_PASSWORD'],
+        'HOST': os.environ.get('DB_HOST', '127.0.0.1'),
+        'PORT': os.environ.get('DB_PORT', '3306'),
+        'OPTIONS': {'charset': 'utf8mb4'},
+        'TEST': {'CHARSET': 'utf8mb4', 'COLLATION': 'utf8mb4_0900_ai_ci'},
     }
 }
 
