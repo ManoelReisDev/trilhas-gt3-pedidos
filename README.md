@@ -278,6 +278,22 @@ Essa abordagem usa exatamente o mesmo ambiente virtual `venv/` sem precisar alte
 
 ---
 
+## Conexão com o DBeaver
+
+Com o container `db` em estado `healthy` (`docker compose ps`), crie uma conexão MySQL no DBeaver com os valores do seu `.env`:
+
+| Campo          | Valor (padrão)                                 |
+|----------------|------------------------------------------------|
+| Host           | 127.0.0.1                                      |
+| Porta          | 3306                                           |
+| Banco de dados | lanchonete                                     |
+| Usuário        | lanchonete_app                                 |
+| Senha          | a definida em `MYSQL_PASSWORD` no seu `.env`   |
+
+> Se o DBeaver exibir o erro *Public Key Retrieval is not allowed*, defina a propriedade de driver `allowPublicKeyRetrieval` como `true` e teste a conexão novamente.
+
+![Conexão com o MySQL no DBeaver](pedidos/docs/dbeaver-conexao.png)
+
 ## Como testar a aplicação no navegador e encerrar o servidor
 
 Com o servidor rodando, o projeto fica disponível no endereço local:
