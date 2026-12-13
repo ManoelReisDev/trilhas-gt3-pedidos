@@ -1,20 +1,34 @@
-from django.test import SimpleTestCase
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from .models import Pedido
+from .models import Cliente, Pedido
 from .serializers import PedidoSerializer
 
 
+def criar_cliente(nome="Ana"):
+    return Cliente.objects.create(
+        nome=nome,
+        telefone=f"119{Cliente.objects.count():08d}",
+        endereco_padrao="Rua das Flores, 100",
+    )
+
+
 def dados_pedido(**alteracoes):
+    cliente = alteracoes.pop("cliente", None) or criar_cliente()
     dados = {
-        "cliente_nome": "Ana",
+        "cliente": cliente.pk,
         "endereco": "Rua das Flores, 100",
         "descricao": "X-Burger",
         "valor_total": "10.00",
     }
     dados.update(alteracoes)
     return dados
+
+
+def criar_pedido(**alteracoes):
+    dados = dados_pedido(**alteracoes)
+    cliente_id = dados.pop("cliente")
+    return Pedido.objects.create(cliente_id=cliente_id, **dados)
 
 
 class RegrasDeValidacaoTests(APITestCase):
@@ -84,7 +98,7 @@ class PedidoApiTests(APITestCase):
         self.assertEqual(response.data["status"], "recebido")
 
     def test_avancar_status(self):
-        pedido = Pedido.objects.create(**dados_pedido())
+        pedido = criar_pedido()
         url = f"/api/pedidos/{pedido.pk}/avancar/"
 
         for proximo_status in ("preparo", "a_caminho", "entregue"):
@@ -98,7 +112,7 @@ class PedidoApiTests(APITestCase):
     def test_avancar_pedido_finalizado_400(self):
         for status_final in ("entregue", "cancelado"):
             with self.subTest(status_final=status_final):
-                pedido = Pedido.objects.create(**dados_pedido(status=status_final))
+                pedido = criar_pedido(status=status_final)
                 response = self.client.post(f"/api/pedidos/{pedido.pk}/avancar/")
                 self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
                 pedido.refresh_from_db()
@@ -107,7 +121,7 @@ class PedidoApiTests(APITestCase):
     def test_filtrar_por_status(self):
         for status_pedido in ("preparo", "a_caminho"):
             with self.subTest(status_pedido=status_pedido):
-                pedido = Pedido.objects.create(**dados_pedido(status=status_pedido))
+                pedido = criar_pedido(status=status_pedido)
 
                 response = self.client.get("/api/pedidos/", {"status": status_pedido})
                 self.assertEqual(response.status_code, status.HTTP_200_OK)
@@ -116,8 +130,8 @@ class PedidoApiTests(APITestCase):
                 )
 
     def test_resumo_por_status(self):
-        Pedido.objects.create(**dados_pedido(status="preparo"))
-        Pedido.objects.create(**dados_pedido(status="a_caminho"))
+        criar_pedido(status="preparo")
+        criar_pedido(status="a_caminho")
 
         response = self.client.get("/api/pedidos/resumo/")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
@@ -126,22 +140,23 @@ class PedidoApiTests(APITestCase):
 
 class PedidoCrudTests(APITestCase):
     def test_listar(self):
-        Pedido.objects.create(**dados_pedido())
+        criar_pedido()
         response = self.client.get("/api/pedidos/")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
     def test_detalhe(self):
-        pedido = Pedido.objects.create(**dados_pedido())
+        pedido = criar_pedido()
         response = self.client.get(f"/api/pedidos/{pedido.pk}/")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["id"], pedido.pk)
+        self.assertEqual(response.data["cliente_nome"], pedido.cliente.nome)
 
     def test_detalhe_inexistente_404(self):
         response = self.client.get("/api/pedidos/9999/")
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
     def test_patch_endereco_curto_400(self):
-        pedido = Pedido.objects.create(**dados_pedido())
+        pedido = criar_pedido()
         response = self.client.patch(
             f"/api/pedidos/{pedido.pk}/", {"endereco": "Rua A"}, format="json"
         )
@@ -150,7 +165,7 @@ class PedidoCrudTests(APITestCase):
         self.assertEqual(pedido.endereco, "Rua das Flores, 100")
 
     def test_put_valor_zero_400(self):
-        pedido = Pedido.objects.create(**dados_pedido())
+        pedido = criar_pedido()
         response = self.client.put(
             f"/api/pedidos/{pedido.pk}/", dados_pedido(valor_total="0"), format="json"
         )
@@ -159,29 +174,33 @@ class PedidoCrudTests(APITestCase):
         self.assertEqual(pedido.valor_total, 10)
 
     def test_apagar(self):
-        pedido = Pedido.objects.create(**dados_pedido())
+        pedido = criar_pedido()
         response = self.client.delete(f"/api/pedidos/{pedido.pk}/")
         self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
         self.assertFalse(Pedido.objects.filter(pk=pedido.pk).exists())
 
     def test_put(self):
-        pedido = Pedido.objects.create(**dados_pedido())
-        dados_atualizados = dados_pedido(cliente_nome="Carlos", valor_total="20.00")
+        pedido = criar_pedido()
+        novo_cliente = criar_cliente(nome="Carlos")
+        dados_atualizados = dados_pedido(cliente=novo_cliente, valor_total="20.00")
         response = self.client.put(
             f"/api/pedidos/{pedido.pk}/", dados_atualizados, format="json"
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         pedido.refresh_from_db()
-        self.assertEqual(pedido.cliente_nome, "Carlos")
+        self.assertEqual(pedido.cliente, novo_cliente)
 
     def test_patch(self):
-        pedido = Pedido.objects.create(**dados_pedido())
+        pedido = criar_pedido()
+        novo_cliente = criar_cliente(nome="Beatriz")
         response = self.client.patch(
-            f"/api/pedidos/{pedido.pk}/", {"cliente_nome": "Beatriz"}, format="json"
+            f"/api/pedidos/{pedido.pk}/",
+            {"cliente": novo_cliente.pk},
+            format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         pedido.refresh_from_db()
-        self.assertEqual(pedido.cliente_nome, "Beatriz")
+        self.assertEqual(pedido.cliente, novo_cliente)
 
     def test_put_inexistente_404(self):
         response = self.client.put(
@@ -194,25 +213,33 @@ class PedidoCrudTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
 
 
-class PedidoSerializerValidacaoTest(SimpleTestCase):
+class PedidoSerializerValidacaoTest(APITestCase):
     def dados_validos(self):
         return {
-            "cliente_nome": "Maria Silva",
             "endereco": "Rua das Flores, 123",
             "descricao": "2 pizzas",
             "valor_total": "50.00",
         }
 
     def test_dados_validos(self):
-        serializer = PedidoSerializer(data=self.dados_validos())
+        cliente = criar_cliente(nome="Maria Silva")
+        dados = self.dados_validos()
+        dados["cliente"] = cliente.pk
+        serializer = PedidoSerializer(data=dados)
         self.assertTrue(serializer.is_valid(), serializer.errors)
 
-    def test_cliente_nome_curto_invalido(self):
+    def test_cliente_obrigatorio(self):
         dados = self.dados_validos()
-        dados["cliente_nome"] = "Al"
         serializer = PedidoSerializer(data=dados)
         self.assertFalse(serializer.is_valid())
-        self.assertIn("cliente_nome", serializer.errors)
+        self.assertIn("cliente", serializer.errors)
+
+    def test_cliente_inexistente(self):
+        dados = self.dados_validos()
+        dados["cliente"] = 9999
+        serializer = PedidoSerializer(data=dados)
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("cliente", serializer.errors)
 
     def test_endereco_curto_invalido(self):
         dados = self.dados_validos()
