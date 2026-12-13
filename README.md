@@ -11,9 +11,106 @@
 ## Descrição do problema
 
 Uma lanchonete recebe pedidos por aplicativo e precisa acompanhar o andamento
-de cada um. Esta API permite cadastrar, consultar, atualizar e remover pedidos,
-filtrar por status e avançar o pedido pelas etapas: recebido, preparo,
-a_caminho e entregue. Também é possível cancelar um pedido.
+de cada um. Esta API cadastra clientes e produtos, registra pedidos com seus
+itens, permite filtrar pedidos por status e por cliente e avançar o pedido
+pelas etapas: recebido, preparo, a_caminho e entregue. Também é possível
+cancelar um pedido.
+
+## Modelagem do banco de dados
+
+### Diagrama ER
+
+```mermaid
+erDiagram
+    CLIENTE ||--o{ PEDIDO : "faz"
+    PEDIDO ||--o{ ITEM_PEDIDO : "contém"
+    PRODUTO ||--o{ ITEM_PEDIDO : "aparece em"
+
+    CLIENTE {
+        int id PK
+        string nome
+        string telefone UK
+        string email
+        string endereco_padrao
+    }
+    PRODUTO {
+        int id PK
+        string nome
+        text descricao
+        decimal preco
+        string categoria
+        boolean disponivel
+    }
+    PEDIDO {
+        int id PK
+        int cliente_id FK
+        string endereco
+        text descricao
+        decimal valor_total
+        string status
+        datetime criado_em
+    }
+    ITEM_PEDIDO {
+        int id PK
+        int pedido_id FK
+        int produto_id FK
+        int quantidade
+        decimal preco_unitario
+        decimal desconto
+        string observacao
+    }
+```
+
+### Entidades
+
+**Cliente** (ordenado por `nome`)
+
+| Campo           | Tipo               | Regras                                            |
+|-----------------|--------------------|---------------------------------------------------|
+| nome            | CharField(120)     | mínimo de 3 caracteres                            |
+| telefone        | CharField(15)      | único (`unique=True`); 10 ou 11 dígitos           |
+| email           | EmailField         | opcional                                          |
+| endereco_padrao | CharField(200)     | mínimo de 10 caracteres                           |
+
+**Produto** (ordenado por `nome`)
+
+| Campo      | Tipo                | Regras                                                  |
+|------------|---------------------|---------------------------------------------------------|
+| nome       | CharField(100)      |                                                         |
+| descricao  | TextField           |                                                         |
+| preco      | DecimalField(8,2)   | maior que zero (mínimo 0,01)                            |
+| categoria  | CharField(20)       | escolhas: lanche, bebida, sobremesa, porcao             |
+| disponivel | BooleanField        | padrão `True`; produto indisponível não entra em pedido |
+
+**ItemPedido** (ordenado por `id`)
+
+| Campo          | Tipo                     | Regras                                                              |
+|----------------|--------------------------|---------------------------------------------------------------------|
+| quantidade     | PositiveIntegerField     | mínimo de 1                                                         |
+| preco_unitario | DecimalField(8,2)        | se não for enviado, copia o preço do produto                        |
+| desconto       | DecimalField(8,2)        | padrão 0.00; entre zero e quantidade × preço                        |
+| observacao     | CharField(200)           | opcional                                                            |
+
+Restrição de unicidade: `UniqueConstraint(pedido, produto)`, chamada `unico_produto_por_pedido`, impede o mesmo produto duas vezes no mesmo pedido. Na API, cada item também devolve um `subtotal` calculado (quantidade × preço − desconto), que não é uma coluna do banco.
+
+### Relacionamentos e `on_delete`
+
+| Relacionamento       | Tipo                  | Campo               | `on_delete` | `related_name` | Motivo                                                                                              |
+|----------------------|-----------------------|---------------------|-------------|----------------|-----------------------------------------------------------------------------------------------------|
+| Pedido → Cliente     | 1:N                   | `Pedido.cliente`    | `PROTECT`   | `pedidos`      | Um cliente que já fez pedidos não pode ser apagado, para não perder o histórico. A API devolve 409. |
+| ItemPedido → Pedido  | 1:N                   | `ItemPedido.pedido` | `CASCADE`   | `itens`        | Um item não existe sem o seu pedido. Ao apagar o pedido, os itens são apagados junto.               |
+| ItemPedido → Produto | 1:N                   | `ItemPedido.produto`| `PROTECT`   | `itens_pedido` | Um produto que já foi vendido não pode ser apagado, para preservar o histórico. A API devolve 409.  |
+| Pedido ↔ Produto     | N:N com `through`     | `Pedido.produtos`   | não se aplica | `pedidos`    | A tabela intermediária `ItemPedido` guarda dados da relação: quantidade, preço, desconto e observação. |
+
+### Prints do DBeaver
+
+Tabelas criadas no banco `lanchonete` após o `python manage.py migrate`:
+
+![Tabelas no DBeaver](pedidos/docs/dbeaver-tabelas.png)
+
+Diagrama ER gerado pelo DBeaver (*View Diagram*):
+
+![Diagrama ER no DBeaver](pedidos/docs/dbeaver-diagrama.png)
 
 ## Endpoints
 
