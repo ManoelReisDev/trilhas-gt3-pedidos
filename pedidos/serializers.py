@@ -1,88 +1,60 @@
-
 import re
-
-from django.utils import timezone
+from decimal import Decimal
 from rest_framework import serializers
+from .models import Cliente, ItemPedido, Pedido, Produto
 
-from .models import Pedido, Cliente, Produto, ItemPedido
+# Funções de validação 
+def validar_nome_minimo(value):
+    nome_limpo = value.strip()
+    if len(nome_limpo) < 3:
+        raise serializers.ValidationError(
+            "O nome deve ter pelo menos 3 caracteres."
+        )
+    return nome_limpo
 
 
-# Serializer de Cliente
+def validar_endereco_minimo(value):
+    endereco_limpo = value.strip()
+    if len(endereco_limpo) < 10:
+        raise serializers.ValidationError(
+            "O endereço deve ter pelo menos 10 caracteres."
+        )
+    return endereco_limpo
+
+
 class ClienteSerializer(serializers.ModelSerializer):
-
     class Meta:
         model = Cliente
-        fields = [
-            "id",
-            "nome",
-            "telefone",
-            "email",
-            "endereco",
-            "data_nascimento",
-            "cadastrado_em",
-        ]
-        read_only_fields = ["id", "cadastrado_em"]
+        fields = ["id", "nome", "telefone", "email", "endereco_padrao"]
+        read_only_fields = ["id"]
 
-    # Valida o nome do cliente
     def validate_nome(self, value):
-        if len(value.strip()) < 3:
-            raise serializers.ValidationError(
-                "O nome deve ter pelo menos 3 caracteres."
-            )
-        return value
+        return validar_nome_minimo(value)
 
-    # Valida o endereço
-    def validate_endereco(self, value):
-        if len(value) < 10:
-            raise serializers.ValidationError(
-                "O endereço deve ter pelo menos 10 caracteres."
-            )
-        return value
+    def validate_endereco_padrao(self, value):
+        return validar_endereco_minimo(value)
 
-    # Valida o telefone
     def validate_telefone(self, value):
-        if not re.fullmatch(r"[0-9]{10,11}", value):
+        telefone_limpo = value.strip()
+        if not re.fullmatch(r"[0-9]{10,11}", telefone_limpo):
             raise serializers.ValidationError(
                 "O telefone deve ter 10 ou 11 dígitos."
             )
-        return value
-
-    # Não permite data de nascimento futura
-    def validate_data_nascimento(self, value):
-        if value and value > timezone.localdate():
-            raise serializers.ValidationError(
-                "A data de nascimento não pode ser futura."
-            )
-        return value
+        return telefone_limpo
 
 
-# Serializer de Produto
 class ProdutoSerializer(serializers.ModelSerializer):
-
     categoria_display = serializers.CharField(
-        source="get_categoria_display",
-        read_only=True,
+        source="get_categoria_display", read_only=True,
     )
 
     class Meta:
         model = Produto
         fields = [
-            "id",
-            "nome",
-            "descricao",
-            "preco",
-            "categoria",
-            "categoria_display",
-            "disponivel",
-            "criado_em",
+            "id", "nome", "descricao", "preco", "categoria",
+            "categoria_display", "disponivel",
         ]
-
-        read_only_fields = [
-            "id",
-            "categoria_display",
-            "criado_em",
-        ]
-
+        read_only_fields = ["id", "categoria_display"]
         extra_kwargs = {
             "preco": {
                 "error_messages": {
@@ -92,37 +64,19 @@ class ProdutoSerializer(serializers.ModelSerializer):
         }
 
 
-# Serializer dos itens do pedido
 class ItemPedidoSerializer(serializers.ModelSerializer):
-
     subtotal = serializers.SerializerMethodField()
 
     class Meta:
         model = ItemPedido
         fields = [
-            "id",
-            "pedido",
-            "produto",
-            "quantidade",
-            "preco_unitario",
-            "observacao",
-            "subtotal",
-            "adicionado_em",
+            "id", "pedido", "produto", "quantidade", "preco_unitario",
+            "desconto", "observacao", "subtotal",
         ]
-
-        read_only_fields = [
-            "id",
-            "subtotal",
-            "adicionado_em",
-        ]
-
+        read_only_fields = ["id", "subtotal"]
         extra_kwargs = {
-            "preco_unitario": {
-                "required": False,
-            }
+            "preco_unitario": {"required": False, "allow_null": True},
         }
-
-        # Impede que o mesmo produto seja repetido no pedido
         validators = [
             serializers.UniqueTogetherValidator(
                 queryset=ItemPedido.objects.all(),
@@ -131,75 +85,76 @@ class ItemPedidoSerializer(serializers.ModelSerializer):
             )
         ]
 
-    # Calcula o subtotal do item
+    # Subtotal com desconto aplicado ao valor total do item.
     def get_subtotal(self, obj):
-        return format(
-            obj.quantidade * obj.preco_unitario, ".2f"
-        )
+        return format(obj.quantidade * obj.preco_unitario - obj.desconto, ".2f")
 
-    # Verifica se o produto está disponível
     def validate(self, attrs):
         produto = attrs.get("produto")
+        if self.instance is None and produto and not produto.disponivel:
+            raise serializers.ValidationError({
+                "produto": "Este produto está indisponível."
+            })
 
         if self.instance is None:
-            if produto and not produto.disponivel:
-                raise serializers.ValidationError({
-                    "produto": "Este produto está indisponível."
-                })
+            preco = attrs.get("preco_unitario")
+            if preco is None:
+                preco = produto.preco
+            quantidade = attrs["quantidade"]
+            desconto = attrs.get("desconto", Decimal("0.00"))
+        else:
+            preco = attrs.get("preco_unitario")
+            if preco is None:
+                preco = self.instance.preco_unitario
+            quantidade = attrs.get("quantidade", self.instance.quantidade)
+            desconto = attrs.get("desconto", self.instance.desconto)
 
+        if preco <= 0:
+            raise serializers.ValidationError({
+                "preco_unitario": "O preço deve ser maior que zero."
+            })
+        if desconto < 0 or desconto > quantidade * preco:
+            raise serializers.ValidationError({
+                "desconto": "O desconto deve estar entre zero e o valor do item."
+            })
         return attrs
 
-    # Utiliza o preço do produto caso nenhum preço seja informado
     def create(self, validated_data):
-        if "preco_unitario" not in validated_data:
-            validated_data["preco_unitario"] = (
-                validated_data["produto"].preco
-            )
-
+        if validated_data.get("preco_unitario") is None:
+            validated_data["preco_unitario"] = validated_data["produto"].preco
         return super().create(validated_data)
 
+    def update(self, instance, validated_data):
+        if "preco_unitario" in validated_data and validated_data["preco_unitario"] is None:
+            validated_data["preco_unitario"] = instance.preco_unitario
+        return super().update(instance, validated_data)
 
-# Serializer de Pedido
+
 class PedidoSerializer(serializers.ModelSerializer):
-
     status_display = serializers.CharField(
-        source="get_status_display",
-        read_only=True,
+        source="get_status_display", read_only=True,
     )
+    cliente_nome = serializers.CharField(source="cliente.nome", read_only=True)
 
     class Meta:
         model = Pedido
         fields = [
-            "id",
-            "cliente",
-            "cliente_nome",
-            "endereco",
-            "descricao",
-            "valor_total",
-            "status",
-            "status_display",
-            "criado_em",
+            "id", "cliente", "cliente_nome", "endereco", "descricao",
+            "valor_total", "status", "status_display", "criado_em",
         ]
-
-        read_only_fields = ["id", "criado_em"]
-
+        read_only_fields = ["id", "cliente_nome", "status_display", "criado_em"]
         extra_kwargs = {
             "valor_total": {
                 "error_messages": {
                     "min_value": "O valor total deve ser maior que zero."
                 },
             },
-
             "cliente": {
                 "required": True,
                 "allow_null": False,
                 "error_messages": {
-                    "does_not_exist": (
-                        "Cliente com id {pk_value} não encontrado."
-                    ),
-                    "incorrect_type": (
-                        "Informe o ID numérico do cliente."
-                    ),
+                    "does_not_exist": "Cliente com id {pk_value} não encontrado.",
+                    "incorrect_type": "Informe o ID numérico do cliente.",
                     "required": "Informe o cliente do pedido.",
                     "null": "Informe o cliente do pedido.",
                 },
@@ -207,15 +162,4 @@ class PedidoSerializer(serializers.ModelSerializer):
         }
 
     def validate_endereco(self, value):
-        if len(value) < 10:
-            raise serializers.ValidationError(
-                "O endereço deve ter pelo menos 10 caracteres."
-            )
-        return value
-
-    def validate_cliente_nome(self, value):
-        if len(value.strip()) < 3:
-            raise serializers.ValidationError(
-                "O nome do cliente deve ter pelo menos 3 caracteres."
-            )
-        return value
+        return validar_endereco_minimo(value)

@@ -1,4 +1,3 @@
-
 import re
 from django.db.models import Count, Q
 from django.db.models.deletion import ProtectedError
@@ -7,13 +6,12 @@ from rest_framework.decorators import action, api_view
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
-from .models import Pedido, Cliente, Produto, ItemPedido
-
+from .models import Cliente, ItemPedido, Pedido, Produto
 from .serializers import (
-    PedidoSerializer,
     ClienteSerializer,
-    ProdutoSerializer,
     ItemPedidoSerializer,
+    PedidoSerializer,
+    ProdutoSerializer,
 )
 
 
@@ -23,27 +21,23 @@ class ExclusaoProtegidaMixin:
     mensagem_exclusao = "Não é possível excluir este registro."
 
     def destroy(self, request, *args, **kwargs):
-
         instancia = self.get_object()
 
         try:
             instancia.delete()
-
         except ProtectedError:
             return Response(
                 {"erro": self.mensagem_exclusao},
                 status=status.HTTP_409_CONFLICT,
             )
 
-        return Response(
-            status=status.HTTP_204_NO_CONTENT
-        )
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 # CRUD de clientes
 class ClienteViewSet(
     ExclusaoProtegidaMixin,
-    viewsets.ModelViewSet
+    viewsets.ModelViewSet,
 ):
 
     queryset = Cliente.objects.all()
@@ -58,7 +52,7 @@ class ClienteViewSet(
 # CRUD de produtos
 class ProdutoViewSet(
     ExclusaoProtegidaMixin,
-    viewsets.ModelViewSet
+    viewsets.ModelViewSet,
 ):
 
     queryset = Produto.objects.all()
@@ -73,35 +67,31 @@ class ProdutoViewSet(
 # CRUD dos itens do pedido
 class ItemPedidoViewSet(viewsets.ModelViewSet):
 
-    queryset = ItemPedido.objects.all()
+    queryset = ItemPedido.objects.select_related("pedido", "produto").all()
     serializer_class = ItemPedidoSerializer
 
 
 # CRUD de pedidos
 class PedidoViewSet(viewsets.ModelViewSet):
 
-    queryset = Pedido.objects.all()
+    queryset = Pedido.objects.select_related("cliente").all()
     serializer_class = PedidoSerializer
 
     # Filtro por status e por cliente
     def get_queryset(self):
-
         queryset = super().get_queryset()
 
         if self.action == "list":
-
             status_param = self.request.query_params.get("status")
             cliente_param = self.request.query_params.get("cliente")
 
             # Filtro por status
             if status_param:
-                queryset = queryset.filter(
-                    status=status_param
-                )
+                queryset = queryset.filter(status=status_param)
 
             # Filtro por cliente
             if cliente_param:
-
+                # Verifica se o ID contém apenas números
                 if not re.fullmatch(r"[0-9]+", cliente_param):
                     raise ValidationError({
                         "cliente": [
@@ -125,10 +115,7 @@ class PedidoViewSet(viewsets.ModelViewSet):
                     })
 
                 cliente_id = int(cliente_normalizado)
-
-                queryset = queryset.filter(
-                    cliente_id=cliente_id
-                )
+                queryset = queryset.filter(cliente_id=cliente_id)
 
         return queryset
 
