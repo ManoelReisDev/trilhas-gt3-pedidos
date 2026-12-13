@@ -1,3 +1,29 @@
+from django.contrib import admin
+
+from .models import Cliente, ItemPedido, Pedido, Produto
+
+
+@admin.register(Cliente)
+class ClienteAdmin(admin.ModelAdmin):
+    list_display = ("id", "nome", "telefone", "email", "endereco_padrao")
+    search_fields = ("nome", "telefone", "email")
+    ordering = ("nome",)
+
+
+@admin.register(Produto)
+class ProdutoAdmin(admin.ModelAdmin):
+    list_display = ("id", "nome", "categoria", "preco", "disponivel")
+    list_filter = ("categoria", "disponivel")
+    search_fields = ("nome", "descricao")
+    ordering = ("nome",)
+
+
+class ItemPedidoInline(admin.TabularInline):
+    model = ItemPedido
+    extra = 1
+    autocomplete_fields = ("produto",)
+
+
 @admin.register(Pedido)
 class PedidoAdmin(admin.ModelAdmin):
     list_display = ("id", "cliente", "status", "valor_total", "criado_em")
