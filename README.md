@@ -114,20 +114,43 @@ Diagrama ER gerado pelo DBeaver (*View Diagram*):
 
 ## Endpoints
 
-| Verbo  | Rota                       | Descrição                                  | Status de sucesso |
-|--------|----------------------------|--------------------------------------------|-------------------|
-| GET    | /api/pedidos/              | Lista os pedidos (aceita ?status=)         | 200               |
-| POST   | /api/pedidos/              | Cria um pedido                             | 201               |
-| GET    | /api/pedidos/{id}/         | Detalha um pedido                          | 200               |
-| PUT    | /api/pedidos/{id}/         | Substitui um pedido                        | 200               |
-| PATCH  | /api/pedidos/{id}/         | Altera parcialmente um pedido              | 200               |
-| DELETE | /api/pedidos/{id}/         | Remove um pedido                           | 204               |
-| POST   | /api/pedidos/{id}/avancar/ | Avança o pedido para o próximo status      | 200               |
-| GET    | /api/pedidos/resumo/       | Mostra a quantidade de pedidos por status  | 200               |
+| Verbo  | Rota                         | Descrição                                           | Status de sucesso      |
+|--------|------------------------------|-----------------------------------------------------|------------------------|
+| GET    | /api/pedidos/                | Lista pedidos (aceita `?status=` e `?cliente=`)     | 200                    |
+| POST   | /api/pedidos/                | Cria um pedido (informa o id do cliente)            | 201                    |
+| GET    | /api/pedidos/{id}/           | Detalha um pedido                                   | 200                    |
+| PUT    | /api/pedidos/{id}/           | Substitui um pedido                                 | 200                    |
+| PATCH  | /api/pedidos/{id}/           | Altera parcialmente um pedido                       | 200                    |
+| DELETE | /api/pedidos/{id}/           | Remove um pedido (e os seus itens)                  | 204                    |
+| POST   | /api/pedidos/{id}/avancar/   | Avança o pedido para o próximo status               | 200                    |
+| GET    | /api/pedidos/resumo/         | Mostra a quantidade de pedidos por status           | 200                    |
+| GET    | /api/clientes/               | Lista clientes                                      | 200                    |
+| POST   | /api/clientes/               | Cria um cliente                                     | 201                    |
+| GET    | /api/clientes/{id}/          | Detalha um cliente                                  | 200                    |
+| PUT    | /api/clientes/{id}/          | Substitui um cliente                                | 200                    |
+| PATCH  | /api/clientes/{id}/          | Altera parcialmente um cliente                      | 200                    |
+| DELETE | /api/clientes/{id}/          | Remove um cliente sem pedidos                       | 204 (409 se em uso)    |
+| GET    | /api/produtos/               | Lista produtos                                      | 200                    |
+| POST   | /api/produtos/               | Cria um produto                                     | 201                    |
+| GET    | /api/produtos/{id}/          | Detalha um produto                                  | 200                    |
+| PUT    | /api/produtos/{id}/          | Substitui um produto                                | 200                    |
+| PATCH  | /api/produtos/{id}/          | Altera parcialmente um produto                      | 200                    |
+| DELETE | /api/produtos/{id}/          | Remove um produto que não foi vendido               | 204 (409 se em uso)    |
+| GET    | /api/itens-pedido/           | Lista itens de pedido                               | 200                    |
+| POST   | /api/itens-pedido/           | Cria um item (informa pedido e produto)             | 201                    |
+| GET    | /api/itens-pedido/{id}/      | Detalha um item                                     | 200                    |
+| PUT    | /api/itens-pedido/{id}/      | Substitui um item                                   | 200                    |
+| PATCH  | /api/itens-pedido/{id}/      | Altera parcialmente um item                         | 200                    |
+| DELETE | /api/itens-pedido/{id}/      | Remove um item                                      | 204                    |
 
-**Erros:** 400 para dados inválidos (e ao avançar um pedido entregue ou cancelado),
-404 para id inexistente, 405 para verbo não permitido e 409 quando o status do
-pedido muda durante o avanço.
+As listagens são paginadas (`count`, `next`, `previous` e `results`).
+
+**Erros:**
+
+- **400:** dados inválidos, id de chave estrangeira inexistente (por exemplo, cliente que não existe), filtro `?cliente=` com valor inválido e avanço de pedido entregue ou cancelado.
+- **404:** id inexistente.
+- **405:** verbo não permitido para a rota.
+- **409:** exclusão de cliente com pedidos ou de produto já vendido, e mudança de status do pedido durante o avanço.
 
 ## Instalação e execução
 
@@ -486,35 +509,18 @@ Quando terminar de trabalhar:
 
 ## Exemplos de requisição e resposta
 
-Todos os exemplos usam o servidor local (`http://127.0.0.1:8000`). Os prints foram feitos no Thunder Client.
+Todos os exemplos usam o servidor local (`http://127.0.0.1:8000`). Os prints foram feitos no Thunder Client. Os valores de `id` e `criado_em` dependem do banco de cada pessoa.
 
-### GET /api/pedidos/
-
-Lista paginada. Sem pedidos cadastrados, a resposta (200 OK) é:
-
-```json
-{
-  "count": 0,
-  "next": null,
-  "previous": null,
-  "results": []
-}
-```
-
-![GET /api/pedidos/ retornando 200 OK](pedidos/docs/get-lista-vazia.png)
-
-### POST /api/pedidos/
-
-Cria um pedido. O status começa sempre como `recebido`.
+### POST /api/clientes/
 
 Requisição:
 
 ```json
 {
-  "cliente_nome": "Ana",
-  "endereco": "Rua das Flores, 100",
-  "descricao": "X-Burger e refrigerante",
-  "valor_total": "25.50"
+  "nome": "Ana Paula Lima",
+  "telefone": "98999990001",
+  "email": "ana@exemplo.com",
+  "endereco_padrao": "Rua das Flores, 100"
 }
 ```
 
@@ -523,28 +529,26 @@ Resposta (201 Created):
 ```json
 {
   "id": 1,
-  "cliente_nome": "Ana",
-  "endereco": "Rua das Flores, 100",
-  "descricao": "X-Burger e refrigerante",
-  "valor_total": "25.50",
-  "status": "recebido",
-  "status_display": "Recebido",
-  "criado_em": "2026-12-03T23:24:34.832224-03:00"
+  "nome": "Ana Paula Lima",
+  "telefone": "98999990001",
+  "email": "ana@exemplo.com",
+  "endereco_padrao": "Rua das Flores, 100"
 }
 ```
 
-![POST /api/pedidos/ retornando 201 Created](pedidos/docs/post-pedido.png)
+![POST /api/clientes/ retornando 201 Created](pedidos/docs/post-cliente.png)
 
-Outro exemplo, com outro cliente:
+### POST /api/produtos/
 
 Requisição:
 
 ```json
 {
-  "cliente_nome": "Beatriz Souza",
-  "endereco": "Avenida Central, 250",
-  "descricao": "Pizza média e suco",
-  "valor_total": "48.90"
+  "nome": "X-Burger",
+  "descricao": "Hambúrguer com queijo e salada",
+  "preco": "22.50",
+  "categoria": "lanche",
+  "disponivel": true
 }
 ```
 
@@ -552,247 +556,146 @@ Resposta (201 Created):
 
 ```json
 {
-  "id": 3,
-  "cliente_nome": "Beatriz Souza",
-  "endereco": "Avenida Central, 250",
-  "descricao": "Pizza média e suco",
-  "valor_total": "48.90",
-  "status": "recebido",
-  "status_display": "Recebido",
-  "criado_em": "2026-12-04T09:40:12.514203-03:00"
+  "id": 1,
+  "nome": "X-Burger",
+  "descricao": "Hambúrguer com queijo e salada",
+  "preco": "22.50",
+  "categoria": "lanche",
+  "categoria_display": "Lanche",
+  "disponivel": true
 }
 ```
 
-![POST /api/pedidos/ criando o pedido da Beatriz](pedidos/docs/post-pedido-2.png)
+![POST /api/produtos/ retornando 201 Created](pedidos/docs/post-produto.png)
 
-### GET /api/pedidos/?status=recebido
+### POST /api/pedidos/ (recurso principal com chave estrangeira)
 
-Filtra a listagem pelo status. Resposta (200 OK), abreviada: `results` traz os 3 pedidos, aqui aparece só o primeiro.
+O pedido é ligado a um cliente pelo campo `cliente` (id). A resposta devolve também `cliente_nome`, lido do relacionamento. O status começa sempre como `recebido`.
+
+Requisição:
 
 ```json
 {
-  "count": 3,
+  "cliente": 1,
+  "endereco": "Rua das Flores, 100",
+  "descricao": "2 X-Burger sem cebola",
+  "valor_total": "45.00"
+}
+```
+
+Resposta (201 Created):
+
+```json
+{
+  "id": 1,
+  "cliente": 1,
+  "cliente_nome": "Ana Paula Lima",
+  "endereco": "Rua das Flores, 100",
+  "descricao": "2 X-Burger sem cebola",
+  "valor_total": "45.00",
+  "status": "recebido",
+  "status_display": "Recebido",
+  "criado_em": "2026-12-14T00:04:35.373562-03:00"
+}
+```
+
+![POST /api/pedidos/ retornando 201 Created](pedidos/docs/post-pedido-cliente.png)
+
+### POST /api/itens-pedido/
+
+Liga um pedido a um produto. O `preco_unitario` foi omitido, então a API copia o preço do produto, e o `subtotal` é calculado (quantidade × preço − desconto).
+
+Requisição:
+
+```json
+{
+  "pedido": 1,
+  "produto": 1,
+  "quantidade": 2,
+  "observacao": "sem cebola"
+}
+```
+
+Resposta (201 Created):
+
+```json
+{
+  "id": 1,
+  "pedido": 1,
+  "produto": 1,
+  "quantidade": 2,
+  "preco_unitario": "22.50",
+  "desconto": "0.00",
+  "observacao": "sem cebola",
+  "subtotal": "45.00"
+}
+```
+
+![POST /api/itens-pedido/ retornando 201 Created](pedidos/docs/post-item-pedido.png)
+
+### GET /api/pedidos/?cliente=1 (filtro pelo relacionamento)
+
+Lista só os pedidos do cliente informado. Resposta (200 OK):
+
+```json
+{
+  "count": 1,
   "next": null,
   "previous": null,
   "results": [
     {
-      "id": 3,
-      "cliente_nome": "Beatriz Souza",
-      "endereco": "Avenida Central, 250",
-      "descricao": "Pizza média e suco",
-      "valor_total": "48.90",
+      "id": 1,
+      "cliente": 1,
+      "cliente_nome": "Ana Paula Lima",
+      "endereco": "Rua das Flores, 100",
+      "descricao": "2 X-Burger sem cebola",
+      "valor_total": "45.00",
       "status": "recebido",
       "status_display": "Recebido",
-      "criado_em": "2026-12-04T09:40:12.514203-03:00"
+      "criado_em": "2026-12-14T00:04:35.373562-03:00"
     }
   ]
 }
 ```
 
-![GET /api/pedidos/?status=recebido retornando 200 OK](pedidos/docs/get-filtro-status.png)
+![GET /api/pedidos/?cliente=1 retornando 200 OK](pedidos/docs/get-pedidos-por-cliente.png)
 
-### GET /api/pedidos/{id}/
+## Exemplos de erro de relacionamento
 
-Detalha um pedido. Resposta (200 OK) para `/api/pedidos/1/`:
+### 400: cliente inexistente
 
-```json
-{
-  "id": 1,
-  "cliente_nome": "Ana",
-  "endereco": "Rua das Flores, 100",
-  "descricao": "X-Burger e refrigerante",
-  "valor_total": "25.50",
-  "status": "recebido",
-  "status_display": "Recebido",
-  "criado_em": "2026-12-03T23:24:34.832224-03:00"
-}
-```
-
-![GET /api/pedidos/1/ retornando 200 OK](pedidos/docs/get-detalhe.png)
-
-### PUT /api/pedidos/{id}/
-
-Substitui o pedido inteiro, então todos os campos são enviados.
-
-Requisição para `/api/pedidos/1/`:
+`POST /api/pedidos/` com `"cliente": 9999`. Resposta (400 Bad Request):
 
 ```json
 {
-  "cliente_nome": "Ana Paula",
-  "endereco": "Rua das Flores, 100",
-  "descricao": "X-Burger sem cebola",
-  "valor_total": "27.00"
-}
-```
-
-Resposta (200 OK):
-
-```json
-{
-  "id": 1,
-  "cliente_nome": "Ana Paula",
-  "endereco": "Rua das Flores, 100",
-  "descricao": "X-Burger sem cebola",
-  "valor_total": "27.00",
-  "status": "recebido",
-  "status_display": "Recebido",
-  "criado_em": "2026-12-03T23:24:34.832224-03:00"
-}
-```
-
-![PUT /api/pedidos/1/ retornando 200 OK](pedidos/docs/put-pedido.png)
-
-### POST /api/pedidos/{id}/avancar/
-
-Avança o pedido para o próximo status, na ordem: `recebido`, `preparo`, `a_caminho`, `entregue`. Não precisa de corpo.
-
-Resposta (200 OK) para `/api/pedidos/1/avancar/`:
-
-```json
-{
-  "id": 1,
-  "cliente_nome": "Ana Paula",
-  "endereco": "Rua das Flores, 100",
-  "descricao": "X-Burger sem cebola",
-  "valor_total": "27.00",
-  "status": "preparo",
-  "status_display": "Em preparo",
-  "criado_em": "2026-12-03T23:24:34.832224-03:00"
-}
-```
-
-![POST /api/pedidos/1/avancar/ retornando 200 OK](pedidos/docs/avancar-pedido.png)
-
-### PATCH /api/pedidos/{id}/
-
-Altera só os campos enviados. O cancelamento de um pedido é feito assim, mudando o status para `cancelado`.
-
-Requisição para `/api/pedidos/3/`:
-
-```json
-{
-  "status": "cancelado"
-}
-```
-
-Resposta (200 OK):
-
-```json
-{
-  "id": 3,
-  "cliente_nome": "Beatriz Souza",
-  "endereco": "Avenida Central, 250",
-  "descricao": "Pizza média e suco",
-  "valor_total": "48.90",
-  "status": "cancelado",
-  "status_display": "Cancelado",
-  "criado_em": "2026-12-04T09:40:12.514203-03:00"
-}
-```
-
-![PATCH /api/pedidos/3/ cancelando o pedido](pedidos/docs/patch-cancelar.png)
-
-### POST /api/pedidos/{id}/avancar/ em pedido cancelado ou entregue
-
-Pedidos entregues ou cancelados não avançam. Resposta (400 Bad Request) para `/api/pedidos/3/avancar/`:
-
-```json
-{
-  "erro": "Pedidos entregues ou cancelados não podem avançar."
-}
-```
-
-![POST /api/pedidos/3/avancar/ retornando 400 Bad Request](pedidos/docs/avancar-erro-400.png)
-
-### GET /api/pedidos/resumo/
-
-Mostra a quantidade de pedidos por status. Resposta (200 OK):
-
-```json
-{
-  "total": 3,
-  "recebidos": 1,
-  "em_preparo": 1,
-  "a_caminho": 0,
-  "entregues": 0,
-  "cancelados": 1
-}
-```
-
-![GET /api/pedidos/resumo/ retornando 200 OK](pedidos/docs/resumo.png)
-
-### DELETE /api/pedidos/{id}/
-
-Remove o pedido. Para `/api/pedidos/2/`, a resposta é 204 No Content, sem corpo.
-
-![DELETE /api/pedidos/2/ retornando 204 No Content](pedidos/docs/delete-pedido.png)
-
-## Exemplos de erro
-
-### 400: endereço com menos de 10 caracteres
-
-Requisição para `POST /api/pedidos/`:
-
-```json
-{
-  "cliente_nome": "Carlos Lima",
-  "endereco": "Rua A",
-  "descricao": "Pastel",
-  "valor_total": "10.00"
-}
-```
-
-Resposta (400 Bad Request):
-
-```json
-{
-  "endereco": [
-    "O endereço deve ter pelo menos 10 caracteres."
+  "cliente": [
+    "Cliente com id 9999 não encontrado."
   ]
 }
 ```
 
-![POST com endereço curto retornando 400](pedidos/docs/erro-endereco-400.png)
+![POST com cliente inexistente retornando 400](pedidos/docs/erro-cliente-inexistente-400.png)
 
-### 400: valor total igual a zero
+### 409: apagar cliente que possui pedidos
 
-Requisição para `POST /api/pedidos/`:
-
-```json
-{
-  "cliente_nome": "Carlos Lima",
-  "endereco": "Rua das Palmeiras, 45",
-  "descricao": "Pastel",
-  "valor_total": "0"
-}
-```
-
-Resposta (400 Bad Request):
+`DELETE /api/clientes/1/`. O relacionamento usa `on_delete=PROTECT`. Resposta (409 Conflict):
 
 ```json
 {
-  "valor_total": [
-    "O valor total deve ser maior que zero."
-  ]
+  "erro": "Não é possível excluir este cliente porque ele possui pedidos vinculados."
 }
 ```
 
-![POST com valor zero retornando 400](pedidos/docs/erro-valor-400.png)
+![DELETE /api/clientes/1/ retornando 409](pedidos/docs/delete-cliente-409.png)
 
-### 404: pedido inexistente
+### 409: apagar produto que já foi vendido
 
-`GET /api/pedidos/9999/`. Resposta (404 Not Found):
+`DELETE /api/produtos/1/`. Resposta (409 Conflict):
 
 ```json
 {
-  "detail": "No Pedido matches the given query."
+  "erro": "Não é possível excluir este produto porque ele possui itens de pedidos vinculados."
 }
 ```
 
-![GET /api/pedidos/9999/ retornando 404 Not Found](pedidos/docs/erro-404.png)
-
-### 405: verbo não permitido
-
-`DELETE /api/pedidos/resumo/`. O resumo só aceita GET. Resposta: 405 Method Not Allowed.
-
-![DELETE /api/pedidos/resumo/ retornando 405 Method Not Allowed](pedidos/docs/erro-405.png)
+![DELETE /api/produtos/1/ retornando 409](pedidos/docs/delete-produto-409.png)
